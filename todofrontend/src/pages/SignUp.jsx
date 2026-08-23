@@ -42,6 +42,8 @@ export default function SignUp(){
             >
                 Already have a account
             </span>
+            
+            {error && <p>{error}</p>}
         </div>
     )
 }
