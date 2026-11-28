@@ -36,13 +36,21 @@ export default function SignUp(){
             placeholder="enter password"
             onChange={e => setPassword(e.target.value)}
             />
+            <button 
+            style={{
+                color :'white',
+                background : '#2e2e2e',
+                cursor : 'pointer'
+            }}
+            >Sign Up</button>
 
+            
             <span 
             onClick={() => nav('/login')}
             >
                 Already have a account
             </span>
-            
+
             {error && <p>{error}</p>}
         </div>
     )
