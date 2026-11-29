@@ -1,6 +1,6 @@
 services:
   frontend:
-    image: todo-frontend:v1
+    image: ghcr.io/watsonlimprevil/todo-frontend:latest
     container_name: todo-frontend
     restart: unless-stopped
     ports:
@@ -11,7 +11,7 @@ services:
       - app-network
 
   backend:
-    image: todo-backend:v1
+    image: ghcr.io/watsonlimprevil/todo-backend:latest
     container_name: todo-backend
     restart: unless-stopped
     ports:
