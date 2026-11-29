@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  build-backend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repositorty
+        uses: actions/checkout@v4
+
+      - name: Login To GHCR
+        run: |
+          echo "${{secrets.GHCR_TOKEN}}" | docker login ghcr.io -u ${{secrets.GHCR_USERNAME}} --password-stdin
+
+      - name: Build Backend Image
+        run: |
+          docker build \
+          -t ghcr.io/watsonlimprevil/todo-backend:latest \
+          -t ghcr.io/watsonlimprevil/todo-backend:${{github.sha}}\
+          -f todobackend/Dockerfile \
+          ./todobackend
+
+      - name: Push Backend latest
+        run: |
+          docker push ghcr.io/watsonlimprevil/todo-backend:latest
+
+      - name: Push Backend sha
+        run: |
+          docker push ghcr.io/watsonlimprevil/todo-backend:${{github.sha}}
+
+  build-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repositorty
+        uses: actions/checkout@v4
+
+      - name: Login To GHCR
+        run: |
+          docker build \
+          -t ghcr.io/watsonlimprevil/todo-frontend:latest \
+          -t ghcr.io/watsonlimprevil/todo-frontend:${{github.sha}} \
+          -f todofrontend/Dockerfile \
+          ./todofrontend
+
+      - name: Push Frontend sha
+        run: |
+          docker push ghcr.io/watsonlimprevil/todo-frontend:${{github.sha}}
