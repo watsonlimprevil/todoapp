@@ -27,7 +27,8 @@ jobs:
 
       - name: Run Frontend Tests
         run: |
-          cd todofrontend npm test --if-present
+          cd todofrontend 
+          npm test --if-present
 
       - name: Build Frontend
         run: |
