@@ -2,9 +2,9 @@ name: Todo App CD
 
 on:
   workflow_run:
-     workflows: ["Todo App CI"]
-     types:
-       - completed
+    workflows: ["Todo App CI"]
+    types:
+      - completed
 jobs:
   build-backend-image:
     if: ${{github.event.workflow_run.conclusion == 'success'}}
@@ -30,78 +30,71 @@ jobs:
       - name: Push Backned image
         run: |
           docker push ghcr.io/watsonlimprevil/todo-backend:latest
-          docker push ghcr.io/watsonlimprevil/todo-backend:${{github.sha}} 
+          docker push ghcr.io/watsonlimprevil/todo-backend:${{github.sha}}
 
   build-frontend-image:
-      if: ${{github.event.workflow_run.conclusion == 'success'}}
-      runs-on: ubuntu-latest
-
-      steps:
-        - uses: actions/checkout@v4
-
-        - name: Login To GHCR
-          run: |
-            echo "${{secrets.GHCR_TOKEN}}" | docker login ghcr.io \
-            -u "${{secrets.GHCR_USERNAME}}" \
-            --password-stdin
-
-        - name: Build Frontend image
-          run: |
-            docker build \
-            -t ghcr.io/watsonlimprevil/todo-frontend:latest \
-            -t ghcr.io/watsonlimprevil/todo-frontend:${{github.sha}} \
-            -f todofrontend/Dockerfile \
-            ./todofrontend
-        
-        - name: Push Frontend image
-          run: |
-            docker push ghcr.io/watsonlimprevil/todo-frontend:latest
-            docker push ghcr.io/watsonlimprevil/todo-frontend:${{github.sha}}
-
-    container-security-scan:
-       name: Trivy scan
-
-       needs:
-         - build-backend-image
-         - build-frontend-image
-
-       runs-on: ubuntu-latest
-
-       steps:
-         - name: Login To GHCR
-           run: |
-             echo "${{secrets.GHCR_TOKEN}}" | docker login ghcr.io \
-             -u "${{secrets.GHCR_USERNAME}}" \
-             --password-stdin
-
-         - name: Pull Backend image
-           run: |
-             docker pull ghcr.io/watsonlimprevil/todo-backend:latest
-
-         - name: Pull Frontend image
-           run: |
-             docker pull ghcr.io/watsonlimprevil/todo-frontend:latest
-
-         - name: Scan Backend
-           uses: aquasecurity/trivy-action@master
-
-           with:
-             image-ref: ghcr.io/watsonlimprevil/todo-backend:latest
-             format: table
-             severity: HIGH,CRITICAL
-         - name: Scan Frontend
-           uses: aquasecurity/trivy-action@master
-           with:
-             image-ref: ghcr.io/watsonlimprevil/todo-frontend:latest
-             format: table
-             severity: HIGH,CRITICAL
-  deploy:
-    name: Deploy To DigitalOcean
-
-    needs: container-security-scan
-
+    if: ${{github.event.workflow_run.conclusion == 'success'}}
     runs-on: ubuntu-latest
 
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login To GHCR
+        run: |
+          echo "${{secrets.GHCR_TOKEN}}" | docker login ghcr.io \
+          -u "${{secrets.GHCR_USERNAME}}" \
+          --password-stdin
+
+      - name: Build Frontend image
+        run: |
+          docker build \
+          -t ghcr.io/watsonlimprevil/todo-frontend:latest \
+          -t ghcr.io/watsonlimprevil/todo-frontend:${{github.sha}} \
+          -f todofrontend/Dockerfile \
+          ./todofrontend
+
+      - name: Push Frontend image
+        run: |
+          docker push ghcr.io/watsonlimprevil/todo-frontend:latest
+          docker push ghcr.io/watsonlimprevil/todo-frontend:${{github.sha}}
+
+  container-security-scan:
+    name: Trivy scan
+    needs:
+      - build-backend-image
+      - build-frontend-image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login To GHCR
+        run: |
+          echo "${{secrets.GHCR_TOKEN}}" | docker login ghcr.io \
+          -u "${{secrets.GHCR_USERNAME}}" \
+          --password-stdin
+
+      - name: Pull Backend image
+        run: |
+          docker pull ghcr.io/watsonlimprevil/todo-backend:latest
+
+      - name: Pull Frontend image
+        run: |
+          docker pull ghcr.io/watsonlimprevil/todo-frontend:latest
+
+      - name: Scan Backend
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ghcr.io/watsonlimprevil/todo-backend:latest
+          format: table
+          severity: HIGH,CRITICAL
+      - name: Scan Frontend
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ghcr.io/watsonlimprevil/todo-frontend:latest
+          format: table
+          severity: HIGH,CRITICAL
+  deploy:
+    name: Deploy To DigitalOcean
+    needs: container-security-scan
+    runs-on: ubuntu-latest
     steps:
       - name: Setup SSH Key
         run: |
@@ -112,12 +105,11 @@ jobs:
       - name: Add VPS To Known Hosts
         run: |
           ssh-keyscan -H ${{secrets.SSH_HOST}} >> ~/.ssh/known_hosts
-      
+
       - name: Deploy Application
         run: |
           ssh -i ~/.ssh/id_ed25519 \
-          ${{secrets.SSH_USER}}@${{secrets.SSH_HOST}}
-          "
+          ${{secrets.SSH_USER}}@${{secrets.SSH_HOST}} << 'EOF'
           set -e
 
           cd /root/todoapp
@@ -132,7 +124,8 @@ jobs:
           docker compose up -d --remove-orphans
 
           docker ps
-          "
+          EOF
+
   verify:
     name: Verify Deployment
 
@@ -147,7 +140,7 @@ jobs:
 
       - name: Backend Health Check
         run: |
-          curl -I https://${{secrets.SSH_HOST}}/api 
+          curl -I https://${{secrets.SSH_HOST}}/api
   diagnostics:
     if: failure()
 
@@ -157,7 +150,7 @@ jobs:
       - container-security-scan
       - deploy
       - verify
-    
+
     runs-on: ubuntu-latest
 
     steps:
@@ -177,5 +170,3 @@ jobs:
           docker logs todo-backend --tail 50
           docker logs todo-frontend --tail 50
           "
-
-          
