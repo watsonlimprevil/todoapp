@@ -23,7 +23,7 @@ services:
         condition: service_started
 
     networks:
-      - app-networks
+      - app-network
 
   frontend:
     image: ghcr.io/watsonlimprevil/todo-frontend:latest
