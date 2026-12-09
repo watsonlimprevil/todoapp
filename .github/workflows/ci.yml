@@ -1,0 +1,91 @@
+name: Todo App CI
+
+on:
+  push:
+    branches:
+      - master
+
+  pull-request:
+    branches:
+      - master
+jobs:
+  frontend-ci:
+    name: Frontend CI
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Frontend Dependencies
+        run: |
+          cd todofrontend
+          npm ci
+
+      - name: Run Frontend Tests
+        run: |
+          cd todofrontendnpm test --if-present
+
+      - name: Build Frontend
+        run: |
+          cd todofrontend
+          npm run build
+
+  backend-ci:
+    name: Backend CI
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Backend Dependencies
+        run: |
+          cd todobackend
+          npm ci
+
+      - name: Backend Tests
+        run: echo "No backend tests yet"
+
+      - name: build Backend
+        run: |
+          cd todobackend
+          npm run build --if-present
+
+  validate-compose:
+    name: Validate Docker compose
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Docker Compose failure
+        run: |
+          touch todobackend/.env 
+          docker compose config
+
+  security-scan:
+    name: Dependency Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Audit Backend
+        run: |
+          cd todobackend
+          npm audit --audit-level=high
+
+      - name: Audit Frontend
+        run: |
+          cd todofrontend
+          npm audit --audit-level=high

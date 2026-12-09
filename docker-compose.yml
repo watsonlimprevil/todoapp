@@ -1,0 +1,94 @@
+services:
+  backend:
+    build:
+      image: ghcr.io/watsonlimprevil/todo-backend:latest
+      container_name: todo-backend
+
+      restart: unless-stopped
+
+      mem_limit: 512m
+      cpus: 0.50
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./todo-backend/.env
+
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+    depends_on:
+      postgres:
+        conditiona: service_started
+
+    networks:
+      - app-networks
+
+  frontend:
+    image: ghcr.io/watsonlimprevil/todo-frontend:latest
+    container_name: todo-frontend
+
+    restart: unless-stopped
+
+    mem_limit: 256m
+    cpus: 0.25
+
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+    network:
+      - app-network
+
+  postgres:
+    image: postgres:15
+    container_name: todo-postgres
+    restart: a;ways
+
+    mem_limit: 512m
+    cpus: 0.50
+
+    environment:
+      POSTGRES_USER: todo_user
+      POSTGRES_PASSWORD: todo_pass
+      POSTGRES_DB: todo_db
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U todo_user -d todo_db"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - app-netword
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    restart: unless-stopped
+
+    mem_limit: 256m
+    cpus: 0.25
+    ports:
+      - "3001:3001"
+    volumes:
+      - uptime_kuma_data:/app/data
+
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+volumes:
+  postgres_data:
+  uptime_kuma_data:
