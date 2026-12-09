@@ -21,7 +21,7 @@ services:
 
     depends_on:
       postgres:
-        conditiona: service_started
+        condition: service_started
 
     networks:
       - app-networks
