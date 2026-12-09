@@ -1,30 +1,29 @@
 services:
   backend:
-    build:
-      image: ghcr.io/watsonlimprevil/todo-backend:latest
-      container_name: todo-backend
+    image: ghcr.io/watsonlimprevil/todo-backend:latest
+    container_name: todo-backend
 
-      restart: unless-stopped
+    restart: unless-stopped
 
-      mem_limit: 512m
-      cpus: 0.50
-      ports:
-        - "5000:5000"
-      env_file:
-        - ./todo-backend/.env
+    mem_limit: 512m
+    cpus: 0.50
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./todo-backend/.env
 
-      healthcheck:
-        test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
-        interval: 30s
-        timeout: 20s
-        retries: 3
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
 
-      depends_on:
-        postgres:
-          condition: service_started
+    depends_on:
+      postgres:
+        condition: service_started
 
-      networks:
-        - app-networks
+    networks:
+      - app-networks
 
   frontend:
     image: ghcr.io/watsonlimprevil/todo-frontend:latest
@@ -46,7 +45,7 @@ services:
   postgres:
     image: postgres:15
     container_name: todo-postgres
-    restart: a;ways
+    restart: always
 
     mem_limit: 512m
     cpus: 0.50
