@@ -136,11 +136,11 @@ jobs:
     steps:
       - name: Frontend Health Check
         run: |
-          curl -I http://${{secrets.SSH_HOST}}
+          curl -I http://${{secrets.SSH_HOST}}:3000
 
       - name: Backend Health Check
         run: |
-          curl -I http://${{secrets.SSH_HOST}}
+          curl -I http://${{secrets.SSH_HOST}}:5000
   diagnostics:
     if: failure()
 
